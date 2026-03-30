@@ -1,0 +1,89 @@
+// ─── PayCore Prisma Schema ───────────────────────────────────
+// Defines User, Wallet, and Transaction models for the wallet system
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum Currency {
+  USD
+  EUR
+  GBP
+  INR
+}
+
+// ─── Models ───────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  wallet            Wallet?
+  sentTransactions  Transaction[] @relation("SenderTransactions")
+  recvTransactions  Transaction[] @relation("ReceiverTransactions")
+
+  @@map("users")
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  balance   Decimal  @default(0) @db.Decimal(18, 2)
+  currency  Currency @default(USD)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wallets")
+}
+
+model Transaction {
+  id             String            @id @default(uuid())
+  senderId       String            @map("sender_id")
+  receiverId     String            @map("receiver_id")
+  amount         Decimal           @db.Decimal(18, 2)
+  type           TransactionType
+  status         TransactionStatus @default(PENDING)
+  idempotencyKey String            @unique @map("idempotency_key")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  sender   User @relation("SenderTransactions", fields: [senderId], references: [id])
+  receiver User @relation("ReceiverTransactions", fields: [receiverId], references: [id])
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([idempotencyKey])
+  @@map("transactions")
+}
