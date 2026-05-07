@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const config = require('./config');
 const routes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
+const { globalLimiter } = require('./middleware/rateLimiter');
 const redis = require('./config/redis');
 
 // ─── Create Express App ──────────────────────────────────────
@@ -21,8 +22,8 @@ if (config.isDev) {
   app.use(morgan('dev'));
 }
 
-// ─── API Routes ──────────────────────────────────────────────
-app.use('/api', routes);
+// ─── API Routes (Wrapped entirely by global Rate Limiter)
+app.use('/api', globalLimiter, routes);
 
 // Convenience: also mount health at root
 app.get('/health', (req, res) => res.redirect('/api/health'));

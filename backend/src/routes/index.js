@@ -6,9 +6,10 @@ const router = Router();
 // ─── Mount sub-routes ────────────────────────────────────────
 router.use(healthRoutes);
 
-// Future route groups will be mounted here:
-// router.use('/auth',    authRoutes);
-// router.use('/wallets', walletRoutes);
-// router.use('/transactions', transactionRoutes);
+const authRoutes = require('./authRoutes');
+const walletRoutes = require('./walletRoutes');
+
+router.use('/auth', authRoutes);
+router.use('/wallet', walletRoutes);
 
 module.exports = router;
